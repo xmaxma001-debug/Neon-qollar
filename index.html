@@ -1,0 +1,771 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090913">
+<meta name="description" content="Qo‘l harakati bilan neon torlar yarating, uzunligini o‘zgartiring va musiqa chaling.">
+<title>Neon qo‘llar</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:dark;--ink:#f8f8ff;--muted:#bdbccc;--pad:clamp(14px,3.7vw,56px);--safe:max(16px,env(safe-area-inset-bottom))}
+body{margin:0;background:#090913;color:var(--ink);font:1rem/1.5 system-ui,-apple-system,sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 30% 38%,#26133680,transparent 58%),radial-gradient(ellipse at 70% 70%,#081e3b70,transparent 60%),#080811}
+[hidden]{display:none!important}
+canvas,video{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer}
+#field{pointer-events:none}
+video{width:1px;height:1px;opacity:0;pointer-events:none}
+header,footer,.controls,.row,.brand,button,.hint{display:flex;align-items:center}
+header,footer,.hint{position:fixed;left:0;right:0;pointer-events:none}
+header{top:0;justify-content:space-between;padding:max(18px,env(safe-area-inset-top)) var(--pad) 26px;background:linear-gradient(#0808116b,transparent)}
+.brand{gap:11px;letter-spacing:-.045em;font-size:clamp(1.2rem,2.2vw,1.65rem);line-height:1.2;margin:0;font-weight:680;white-space:nowrap}
+.brand svg{width:1.5em;height:1.5em}
+.controls,.row{gap:10px}
+button{pointer-events:auto;cursor:pointer;font:inherit;font-weight:600;color:inherit;justify-content:center;gap:9px;min-width:46px;min-height:46px;border:1px solid #dedfff24;background:#e7e5ff0a;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-radius:100px;padding:0 19px;touch-action:manipulation;transition:background .15s,transform .15s}
+button.icon{width:46px;padding:0}
+button:focus-visible{outline:3px solid #83eaff;outline-offset:3px}
+button:active{transform:scale(.96)}
+button:disabled{opacity:.46;cursor:default}
+button[aria-pressed=true]{background:#512a5c;border-color:#f69aec;color:white}
+button svg,.hint svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none}
+button.primary{background:#f6f5ff;color:#14101d;border:0;padding:0 25px;box-shadow:0 0 28px #b992ff1a}
+footer{bottom:0;flex-direction:column;gap:20px;padding:18px 10px calc(var(--safe) + clamp(3px,2vh,18px));background:linear-gradient(transparent,#08081183)}
+footer button{min-height:52px}
+footer button.icon{min-width:52px}
+.hint{justify-content:center;top:calc(max(18px,env(safe-area-inset-top)) + 60px);padding:0 14px;text-align:center}
+#status{font-weight:460;color:#dfdeeb;text-wrap:balance;max-width:36em;line-height:1.4}
+#status.sounding{font-variant-numeric:tabular-nums;font-weight:620;letter-spacing:.025em}
+#status.alert{color:#ffd4e3;background:#371531f0;border-radius:14px;padding:8px 14px}
+body.camera .brand,body.camera #status{padding:8px 13px;background:#070714a8;border-radius:16px;color:white}
+body.camera button:not(.primary):not([aria-pressed=true]){background:#10101bb8}
+body.camera :is(#add,#camera),body:not(.camera) :is(#flip,#exit){display:none}
+#sound[aria-pressed=false] .off,#sound[aria-pressed=true] .on{display:none}
+dialog{max-width:min(435px,94vw);max-height:90dvh;border:1px solid #ffffff26;padding:24px clamp(18px,5vw,30px);border-radius:26px;background:#151422;color:inherit;box-shadow:0 18px 80px #020208bb}
+dialog::backdrop{background:#050512bd;backdrop-filter:blur(10px)}
+dialog h2{font-size:1.4rem;margin:0;letter-spacing:-.025em}
+dialog h3{margin:18px 0 3px;font-size:1.02rem;color:#f6adf1}
+dialog p{margin:4px 0;color:#d4d3e1}
+dialog .row{justify-content:space-between}
+dialog small{font-size:.875rem;color:var(--muted);display:block;margin-top:20px}
+@media(hover:hover){button:not(:disabled):hover{background:#ffffff21}button.primary:hover{background:#e7dcff}}
+@media(max-width:540px){
+  .controls,.row{gap:7px}.brand{gap:7px}
+  button,button.icon{min-width:44px;width:44px;min-height:44px}
+  footer button.icon{min-width:46px;min-height:46px}
+  button.primary{width:auto;min-height:46px;padding:0 16px;gap:7px}
+  footer{padding-bottom:calc(var(--safe) + 11px)}
+  .hint{top:calc(max(18px,env(safe-area-inset-top)) + 68px)}
+}
+@media(max-width:375px){button.primary{padding:0 12px;font-size:.9rem}.row{gap:4px}.optional{display:none}}
+@media(max-height:540px){
+  header{padding:6px 14px}.hint{top:54px;font-size:.9rem}
+  footer{padding:4px 0 max(6px,env(safe-area-inset-bottom))}
+  footer button,footer button.icon{min-height:44px}dialog{padding-top:12px}
+}
+@media(max-height:440px) and (min-width:620px){.hint{top:6px;left:32%;right:20%;height:44px}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+</head>
+<body>
+<video id="v" aria-hidden="true" playsinline muted></video>
+<canvas id="field" aria-hidden="true"></canvas>
+<canvas id="c" aria-label="Neon torlar. Torni cherting yoki raqamli tugmalar bilan chaling."></canvas>
+<header>
+<h1 class="brand"><svg viewBox="0 0 36 36" fill="none" stroke-width="3.3" stroke-linecap="round" aria-hidden="true"><path d="M3 22L8 13" stroke="#ff83c3"/><path d="M8 28L20 6" stroke="#f097ff"/><path d="M16 30L28 8" stroke="#a497ff"/><path d="M28 23L33 14" stroke="#61eaff"/></svg>Neon qo‘llar</h1>
+<div class="controls">
+<button class="icon" id="sound" aria-label="Ovozni o‘chirish" title="Ovozni o‘chirish" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M11 4L5.5 9H3v6h2.5l5.5 5z"/><path class="on" d="M15 8.5q3.4 3.5 0 7M18 5q6.8 7 0 14"/><path class="off" d="m16 9 6 6m0-6-6 6"/></svg></button>
+<button class="icon" id="help" aria-label="Qanday chalinadi?" title="Qanday chalinadi?"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.3"/><path d="M9 9a3 3 0 1 1 4.7 2.5Q12 12.4 12 14m0 3h.01"/></svg></button>
+</div>
+</header>
+<div class="hint"><div id="status" role="status" aria-live="polite"></div></div>
+<footer>
+<div class="row">
+<button class="icon" id="undo" title="Ortga qaytarish" aria-label="Ortga qaytarish" disabled><svg viewBox="0 0 24 24"><path d="M9 5 3.5 10.5 9 16M4 10.5h10a6 6 0 0 1 0 12" transform="translate(0 -1.7)"/></svg></button>
+<button class="icon" id="add" aria-label="Yangi tor chizish" aria-pressed="false" title="Yangi tor chizish"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+<button class="primary" id="camera"><svg viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><circle cx="12" cy="12.2" r="3.7"/></svg><span id="cam-label">Kamerani yoqish</span></button>
+<button class="primary" id="exit"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>Yopish</button>
+<button class="icon" id="flip" aria-label="Kamerani almashtirish" title="Kamerani almashtirish"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 0 1 16-4l2 3m0-6v6h-6M21 13a9 9 0 0 1-16 4l-2-3m0 6v-6h6"/></svg></button>
+<button class="icon" id="clear" title="Torlarni tozalash" aria-label="Torlarni tozalash"><svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1.3 14a1 1 0 0 0 1 1h9.4a1 1 0 0 0 1-1L19 6M10 10v7m4-7v7"/></svg></button>
+</div>
+</footer>
+<dialog id="guide" aria-labelledby="guide-title">
+  <div class="row"><h2 id="guide-title">Qanday chalinadi?</h2><button class="icon" id="close-help" aria-label="Yopish"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+  <h3>Tor uzunligi va nota</h3>
+  <p>Qisqa tor baland, uzun tor past nota beradi. Notani o‘zgartirish uchun torning bir uchini suring.</p>
+  <h3>Ekranda</h3>
+  <p>Torni cherting yoki barmog‘ingizni bir nechta tor ustidan yurgizing. Yangi tor chizish uchun «+» ni bosing va ekranda chiziq torting. Klaviaturada 1–9 tugmalari bilan ham chalish mumkin.</p>
+  <h3>Kamera orqali</h3>
+  <p>Ikki qo‘lingizda ham bosh va ko‘rsatkich barmoqlaringizni tutashtiring. Qo‘llaringizni bir-biridan uzoqlashtirib, barmoqlarni oching. Hosil bo‘lgan torni barmog‘ingiz bilan chaling.</p>
+  <p>Torning uchini chimchilab cho‘zing yoki o‘rtasidan tutib suring. Tozalash uchun ikkala kaftni bir soniya ochib, qimirlatmay turing.</p>
+  <small>Kamera tasviri qurilmangizda qayta ishlanadi. Mikrofon kerak emas.</small>
+</dialog>
+<script type="module">
+const BASE='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MODEL='https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+const $=id=>document.getElementById(id);
+const cv=$('c'),g=cv.getContext('2d'),video=$('v'),field=$('field'),guide=$('guide');
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const dist=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y);
+const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
+const mix=(a,b,u)=>({x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u});
+const PI=Math.PI;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const colors=['#ff74b1','#ff83e1','#c388ff','#9589ff','#68a5ff','#55e1ff','#55ffcf','#ffe0a0'];
+const tips=$('status');
+let W=0,H=0,unit=1,topY=0,bottomY=0,camera=false,loading=false,drawing=false;
+let tracks=[],live=null,palmSince=null,anchors=[],hands=[],view=null;
+let stream=null,landmarker=null,facing='user',lastT=-1,session=0,raf=0;
+const pointers=new Map();
+const board=()=>({lines:[],history:[],color:0});
+const pad=board(),air=board();
+let scene=pad;
+let tipUntil=0,tipTimer,initial=true;
+
+function promptText(){
+  if(loading)return 'Kameraga ruxsat bering. Ekranda ham chalishingiz mumkin.';
+  if(drawing)return 'Yangi tor uchun ekranda chiziq torting.';
+  if(camera)return scene.lines.length?'Barmog‘ingizni tor ustidan yurgizing.':'Ikki qo‘lingizda ham bosh va ko‘rsatkich barmoqni tutashtiring.';
+  return scene.lines.length?'Torni cherting yoki uchidan tortib cho‘zing.':'«+» ni bosib yangi tor chizing.';
+}
+function hint(message='',duration=0,cls='',color=''){
+  clearTimeout(tipTimer);
+  tipUntil=message?performance.now()+duration:0;
+  if(message)tipTimer=setTimeout(()=>hint(),duration);
+  tips.textContent=message||promptText();
+  tips.className=cls;
+  tips.style.color=color;
+  requestPaint();
+}
+function controls(){
+  $('undo').disabled=!scene.history.length;
+  $('clear').disabled=!scene.lines.length;
+  $('add').setAttribute('aria-pressed',String(drawing));
+  cv.style.cursor=drawing?'crosshair':'pointer';
+}
+function noteName(m){
+  return ['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'][m%12]+(Math.floor(m/12)-1);
+}
+function frequency(m){return 440*Math.pow(2,(m-69)/12)}
+// Notes heard in the reference, repeated in octaves. Keep jitter near a boundary quiet.
+const scale=Array.from({length:56},(_,i)=>i+36).filter(m=>[0,2,3,7,8].includes(m%12));
+function pitch(length,base,previous){
+  const exact=60+12*1.3*Math.log2(base/Math.max(1,length));
+  let best=scale[0];
+  for(const m of scale)if(Math.abs(exact-m)<Math.abs(exact-best))best=m;
+  if(previous!=null&&Math.abs(exact-previous)<Math.abs(exact-best)+.38)return previous;
+  return best;
+}
+function tune(l,steady=false){
+  l.midi=pitch(dist(l.a,l.b),unit,steady?l.midi:null);
+  return l.midi;
+}
+function string(a,b,k=scene.color){
+  const l={a,b,color:colors[k%colors.length],hit:-Infinity,last:-Infinity,at:.5,power:0};
+  tune(l);return l;
+}
+
+// Every pluck has an independent attack, resonant body and release.
+let ac,bus,wave,muted=false;
+const voices=new Set();
+function buildAudio(ctx){
+  ac=ctx;
+  const limit=ac.createDynamicsCompressor();
+  limit.threshold.value=-12;limit.knee.value=12;limit.ratio.value=6;
+  limit.attack.value=.003;limit.release.value=.18;
+  bus=ac.createGain();bus.gain.value=muted?0:.82;
+  bus.connect(limit);limit.connect(ac.destination);
+  const space=ac.createDelay(.3),wet=ac.createGain(),damp=ac.createBiquadFilter();
+  space.delayTime.value=.117;wet.gain.value=.14;damp.frequency.value=2900;
+  bus.connect(space);space.connect(damp);damp.connect(wet);wet.connect(limit);wet.connect(space);
+  const harmonics=Float32Array.from([0,1,.47,.23,.105,.034,-.062,-.055,-.033,-.01,.018,.02,.011]);
+  wave=ac.createPeriodicWave(new Float32Array(harmonics.length),harmonics);
+}
+function unlock(){
+  if(muted)return;
+  try{
+    if(!ac||ac.state==='closed')buildAudio(new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'}));
+    if(ac.state!=='running')ac.resume().catch(()=>hint('Ovozni yoqish uchun ekranga teging.',4200,'alert'));
+  }catch{hint('Ovozni yoqish uchun saytni Chrome yoki Safari brauzerida oching.',5500,'alert')}
+}
+function fadeVoice(v){
+  const t=ac.currentTime;
+  if(v.gain.gain.cancelAndHoldAtTime)v.gain.gain.cancelAndHoldAtTime(t);
+  else v.gain.gain.cancelScheduledValues(t);
+  v.gain.gain.setTargetAtTime(.0001,t,.009);
+  v.osc.stop(t+.045);voices.delete(v);
+}
+function silence(){for(const v of voices)fadeVoice(v)}
+function play(line,midi,strength,delay=0,retune=false){
+  if(muted||!ac||ac.state==='closed')return;
+  if(retune)for(const v of voices)if(v.line===line)fadeVoice(v);
+  while(voices.size>=20)fadeVoice(voices.values().next().value);
+  const t=ac.currentTime+delay,f=frequency(midi),duration=clamp(1.65*Math.pow(330/f,.30),.82,2.45);
+  const osc=ac.createOscillator(),gain=ac.createGain(),tone=ac.createBiquadFilter();
+  osc.setPeriodicWave(wave);
+  osc.frequency.setValueAtTime(f*1.003,t);osc.frequency.exponentialRampToValueAtTime(f,t+.032);
+  const peak=.255*strength*clamp(Math.pow(420/f,.24),.65,1.15);
+  gain.gain.setValueAtTime(0,t);
+  gain.gain.linearRampToValueAtTime(peak,t+.005);
+  gain.gain.exponentialRampToValueAtTime(peak*.61,t+.075);
+  gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+  tone.type='lowpass';tone.Q.value=-3;
+  tone.frequency.setValueAtTime(Math.min(ac.sampleRate*.45,2600+f*7),t);
+  tone.frequency.exponentialRampToValueAtTime(Math.max(520,f*1.58),t+duration*.54);
+  osc.connect(tone);tone.connect(gain);gain.connect(bus);
+  const v={osc,gain,line};voices.add(v);
+  osc.onended=()=>{voices.delete(v);osc.disconnect();tone.disconnect();gain.disconnect()};
+  osc.start(t);osc.stop(t+duration+.015);
+}
+function pluck(l,now,u=.5,force=.85,delay=0,retune=false){
+  if(!retune&&now-l.last<88)return;
+  const m=tune(l,true);
+  l.last=now;l.hit=now+delay*1000;l.at=clamp(u,.04,.96);l.power=force;
+  play(l,m,force,delay,retune);
+  if(!tips.classList.contains('alert')||performance.now()>=tipUntil)
+    hint(noteName(m)+'  ·  '+Math.round(frequency(m))+' Hz',3200,'sounding',l.color);
+  requestPaint();
+}
+function stretch(l,now){
+  tune(l,true);
+  if(l.sounded!==l.midi&&now-l.last>=58){
+    pluck(l,now,.5,.76,0,true);
+    l.sounded=l.midi;
+  }
+}
+$('sound').onclick=()=>{
+  muted=!muted;
+  if(!muted)unlock();else silence();
+  if(ac)bus.gain.setTargetAtTime(muted?0:.82,ac.currentTime,.013);
+  const b=$('sound');b.setAttribute('aria-pressed',String(muted));
+  b.title=muted?'Ovozni yoqish':'Ovozni o‘chirish';b.setAttribute('aria-label',b.title);
+  hint(muted?'Ovoz o‘chirildi':'Ovoz yoqildi',1100);
+};
+
+function snapshot(){
+  scene.history.push({lines:scene.lines.map(l=>({...l,hit:-Infinity,last:-Infinity})),color:scene.color});
+  if(scene.history.length>36)scene.history.shift();
+  controls();
+}
+function put(l,now){
+  if(dist(l.a,l.b)<Math.max(24,unit*.12))return false;
+  snapshot();
+  if(scene.lines.length>=60)scene.lines.shift();
+  scene.lines.push(l);scene.color++;
+  tune(l);pluck(l,now,.52,.84,0,true);controls();return true;
+}
+function resetInput(){
+  tracks=[];hands=[];live=null;anchors=[];palmSince=null;pointers.clear();drawing=false;
+}
+function clearAll(){
+  resetInput();silence();
+  if(scene.lines.length){snapshot();scene.lines=[];scene.color=0}
+  controls();hint('Torlar tozalandi. Qaytarish uchun chap tugmani bosing.',2100);
+}
+function undo(){
+  const old=scene.history.pop();if(!old)return;
+  resetInput();silence();Object.assign(scene,old);
+  scene.lines.forEach(l=>tune(l));controls();hint();
+}
+$('clear').onclick=clearAll;$('undo').onclick=undo;
+$('add').onclick=()=>{unlock();drawing=!drawing;pointers.clear();controls();hint()};
+$('help').onclick=()=>{resetInput();controls();guide.showModal();requestPaint()};
+$('close-help').onclick=()=>guide.close();
+guide.onclose=()=>{hint();requestPaint()};
+guide.onclick=e=>{if(e.target===guide){const r=guide.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)guide.close()}};
+
+function projection(p,l){
+  const dx=l.b.x-l.a.x,dy=l.b.y-l.a.y;
+  const len=Math.hypot(dx,dy)||1;
+  return {u:((p.x-l.a.x)*dx+(p.y-l.a.y)*dy)/(len*len),s:((p.y-l.a.y)*dx-(p.x-l.a.x)*dy)/len};
+}
+function held(l){
+  return tracks.some(t=>t.edit?.l===l)||[...pointers.values()].some(p=>p.edit?.l===l);
+}
+function nearest(p,r,endsOnly=false){
+  let best=null,d=r;
+  for(const l of [...scene.lines].reverse()){
+    if(held(l))continue;
+    const {u}=projection(p,l);
+    const part=dist(p,l.a)<=r?'a':dist(p,l.b)<=r?'b':'all';
+    if(endsOnly&&part==='all')continue;
+    const pos=part==='all'?mix(l.a,l.b,clamp(u,0,1)):l[part];
+    const score=dist(p,pos);
+    if(score<=d){d=score;best={l,part,start:p,a:l.a,b:l.b,changed:false,u}}
+  }
+  return best;
+}
+function editAt(edit,p,now){
+  const {l,a,b,start,part}=edit;
+  if(!edit.changed){
+    if(dist(start,p)<(camera?Math.max(4,unit*.018):3))return;
+    snapshot();edit.changed=true;
+  }
+  let dx=p.x-start.x,dy=p.y-start.y;
+  const v=camera&&view?view:{x:10,y:topY-10,w:W-20,h:bottomY-topY+20};
+  const f=part==='b'?b:a,k=part==='a'?a:b;
+  dx=clamp(dx,v.x-Math.min(f.x,k.x),v.x+v.w-Math.max(f.x,k.x));
+  dy=clamp(dy,v.y-Math.min(f.y,k.y),v.y+v.h-Math.max(f.y,k.y));
+  const na=part==='b'?a:{x:a.x+dx,y:a.y+dy};
+  const nb=part==='a'?b:{x:b.x+dx,y:b.y+dy};
+  if(dist(na,nb)<Math.max(23,unit*.12))return;
+  l.a=na;l.b=nb;
+  if(part!=='all')stretch(l,now);
+  requestPaint();
+}
+function finishEdit(edit,now){
+  if(!edit||!edit.changed||edit.part==='all')return;
+  const l=edit.l;tune(l);
+  if(l.sounded!==l.midi)pluck(l,now,.5,.78,0,true);
+}
+// A point must leave the string before another crossing can sound it.
+// Retain the last off-string sample for slow passes and sweep the whole segment for fast ones.
+function sweep(cursor,p,now,hits,hand=false){
+  const gap=hand?clamp(Math.min(W,H)*.012,5,12):3;
+  if(!cursor.pos||(hand&&(now-cursor.time>190||dist(cursor.pos,p)>Math.max(view?.w||W,view?.h||H)*.46))){
+    cursor.sides=new Map();
+  }
+  for(const l of scene.lines){
+    if(!hand&&held(l)){cursor.sides.delete(l);continue}
+    const {u,s}=projection(p,l),old=cursor.sides.get(l);
+    if(old&&Math.sign(s)!==Math.sign(old.s)&&Math.abs(old.s)>=gap){
+      const f=old.s/(old.s-s),at=old.u+(u-old.u)*f;
+      if(at>=0&&at<=1&&(!hand||!held(l)||dist(p,old.pos)>=gap)){
+        const speed=Math.abs(s-old.s)/Math.max(8,now-old.time);
+        hits.push({l,at,f,power:clamp(.55+speed*.35,.56,1.15)});
+      }
+      cursor.sides.delete(l);
+    }
+    if(Math.abs(s)>=gap)cursor.sides.set(l,{s,u,time:now,pos:p});
+  }
+  cursor.pos=p;cursor.time=now;
+}
+function strum(hits,now){
+  const played=new Set();
+  for(const h of hits.sort((a,b)=>a.f-b.f)){
+    if(played.has(h.l))continue;
+    pluck(h.l,now,h.at,h.power,Math.min(.052,played.size*.011));
+    played.add(h.l);
+  }
+}
+
+const point=e=>({x:e.clientX,y:e.clientY});
+cv.onpointerdown=e=>{
+  if(e.button!==0||guide.open)return;
+  unlock();cv.setPointerCapture(e.pointerId);
+  const p=point(e),now=performance.now(),touch={};
+  if(drawing){
+    if(pointers.size)return;
+    touch.draft=string(p,p);
+  }else{
+    const ends=nearest(p,e.pointerType==='touch'?23:15,true);
+    const pick=ends||nearest(p,e.pointerType==='touch'?17:11);
+    if(pick){
+      pluck(pick.l,now,pick.u,1);
+      if(ends){touch.edit=ends;ends.l.sounded=ends.l.midi}
+    }
+    if(!ends)sweep(touch,p,now,[]);
+  }
+  pointers.set(e.pointerId,touch);requestPaint();
+};
+function moveTouch(e){
+  const t=pointers.get(e.pointerId);if(!t)return;
+  const p=point(e),now=performance.now();
+  if(t.draft){
+    t.draft.b={x:clamp(p.x,10,W-10),y:clamp(p.y,topY-10,bottomY+10)};
+    if(dist(t.draft.a,t.draft.b)>30)tune(t.draft);
+  }else if(t.edit)editAt(t.edit,p,now);
+  else{const hits=[];sweep(t,p,now,hits);strum(hits,now)}
+  requestPaint();
+}
+cv.onpointermove=moveTouch;
+cv.onpointerup=e=>{
+  const t=pointers.get(e.pointerId);if(!t)return;
+  moveTouch(e);pointers.delete(e.pointerId);
+  if(t.draft){
+    if(put(t.draft,performance.now()))drawing=false;
+    else hint('Tor chizish uchun barmog‘ingizni uzoqroqqa suring.',2200);
+    controls();
+  }
+  finishEdit(t.edit,performance.now());requestPaint();
+};
+cv.onlostpointercapture=cv.onpointercancel=e=>{pointers.delete(e.pointerId);requestPaint()};
+addEventListener('keydown',e=>{
+  if(guide.open||e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;
+  if(e.key==='Escape'){if(camera)leaveCamera();else if(drawing)$('add').click();return}
+  if(/^[1-9]$/.test(e.key)){
+    const l=scene.lines[Number(e.key)-1];if(l){unlock();pluck(l,performance.now())}
+  }
+});
+
+const BONES=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+const fingers=[8,12,16,20];
+const extended=(p,i)=>dist(p[i],p[0])>dist(p[i-2],p[0])*1.13;
+const isOpen=p=>fingers.every(i=>extended(p,i))&&dist(p[4],p[5])>dist(p[0],p[9])*.48;
+function saveLive(now){
+  if(!live)return;
+  const {pair,l}=live;
+  for(const t of pair)t.used=true;
+  live=null;put(l,now);
+}
+function releaseHand(t,now){
+  if(live?.pair.includes(t))saveLive(now);
+  finishEdit(t.edit,now);
+  t.edit=null;t.used=false;t.cursors={};t.quiet=now+145;
+}
+function update(ptsList,now){
+  const seen=[],hits=[];
+  const maxJump=.32*Math.max(view?.w||W,view?.h||H);
+  // Match wrists by distance, independent of the order returned by the camera.
+  const options=[];
+  for(const p of ptsList)for(const t of tracks){
+    const d=dist(t.pts[0],p[0]);
+    if(d<maxJump&&now-t.seen<250)options.push({p,t,d});
+  }
+  const matches=new Map(),assigned=new Set();
+  for(const {p,t} of options.sort((a,b)=>a.d-b.d)){
+    if(!matches.has(p)&&!assigned.has(t)){matches.set(p,t);assigned.add(t)}
+  }
+  for(const t of tracks)if(!assigned.has(t)){
+    t.cursors={};
+    if(now-t.seen>=235)releaseHand(t,now);
+  }
+  tracks=tracks.filter(t=>assigned.has(t)||now-t.seen<235);
+  for(const pts of ptsList){
+    let t=matches.get(pts);
+    if(!t){t={pinch:false,cursors:{},quiet:0,edit:null,used:false};tracks.push(t)}
+    const was=t.pinch,p=mid(pts[4],pts[8]);
+    const size=Math.max(dist(pts[0],pts[9]),dist(pts[5],pts[17]),1);
+    // A fast strum can briefly align the thumb and index finger on camera.
+    // Require a steady close pair before turning that motion into an edit.
+    const ratio=dist(pts[4],pts[8])/size;
+    if(was)t.pinch=ratio<.65;
+    else if(ratio<(t.candidate ? .43 : .38)){
+      if(!t.candidate||(ratio>.245&&dist(t.candidate.p,p)>size*.45))t.candidate={p,now};
+      t.pinch=(!t.pts&&ratio<.25)||now-t.candidate.now>=34;
+    }else t.candidate=null;
+    const grabPos=t.candidate?.p||p;
+    if(was||t.pinch)t.candidate=null;
+    t.pos=was&&t.pinch?mix(t.pos,p,.67):p;
+    t.pts=pts;t.seen=now;seen.push(t);
+    if(was&&!t.pinch)releaseHand(t,now);
+    if(t.pinch&&!was){t.cursors={};t.used=false}
+    if(t.pinch&&!t.edit&&!t.used&&!live){
+      const reach=clamp(size*.5,24,64);
+      t.edit=nearest(was?t.pos:grabPos,reach,true)||(!was?nearest(grabPos,clamp(size*.29,18,44)):null);
+      if(t.edit)t.edit.l.sounded=t.edit.l.midi;
+    }
+    if(t.pinch&&t.edit)editAt(t.edit,t.pos,now);
+  }
+  const free=seen.filter(t=>t.pinch&&!t.edit&&!t.used);
+  if(!live&&free.length===2)live={pair:free,l:string(free[0].pos,free[1].pos)};
+  if(live){
+    live.l.a=live.pair[0].pos;live.l.b=live.pair[1].pos;
+    tune(live.l,true);
+  }
+  for(const t of seen){
+    if(t.pinch||now<t.quiet||live){t.cursors={};continue}
+    for(const i of fingers){
+      if(i!==8&&!extended(t.pts,i)){delete t.cursors[i];continue}
+      const cur=t.cursors[i]??={};
+      sweep(cur,t.pts[i],now,hits,true);
+    }
+  }
+  strum(hits,now);
+  const palms=scene.lines.length&&seen.length===2&&seen.every(t=>!t.pinch&&isOpen(t.pts));
+  if(!palms){palmSince=null;anchors=[]}
+  else if(palmSince==null||seen.some(t=>{
+    const a=anchors.find(a=>a.t===t);
+    return !a||dist(t.pts[9],a.p)>Math.max(12,unit*.09)||dist(t.pts[8],a.tip)>Math.max(16,unit*.125);
+  })){
+    palmSince=now;anchors=seen.map(t=>({t,p:t.pts[9],tip:t.pts[8]}));
+  }else if(now-palmSince>=1000)clearAll();
+}
+
+function samples(){
+  const m=[72,67,63,60,55,51,48],cx=W*.521;
+  const step=(bottomY-topY)/(m.length-1);
+  pad.lines=m.map((n,i)=>{
+    const len=unit*Math.pow(2,(60-n)/(12*1.3));
+    const angle=-Math.min(.119,step*.95/(unit*1.7));
+    const x=len*Math.cos(angle)/2,y=len*Math.sin(angle)/2;
+    const cy=topY+step*i;
+    return string({x:cx-x,y:cy-y},{x:cx+x,y:cy+y},i);
+  });
+  pad.color=m.length;
+}
+function fitVideo(){
+  if(!video.videoWidth||!video.videoHeight)return null;
+  const s=Math.min(W/video.videoWidth,H/video.videoHeight);
+  const w=video.videoWidth*s,h=video.videoHeight*s;
+  return {x:(W-w)/2,y:(H-h)/2,w,h};
+}
+function remap(board,from,to){
+  if(!from||!to)return;
+  for(const old of [board,...board.history]){
+    for(const l of old.lines){
+      for(const part of ['a','b']){
+        const x=to.x+to.w*(l[part].x-from.x)/from.w;
+        const y=to.y+to.h*(l[part].y-from.y)/from.h;
+        l[part]={x,y};
+      }
+      l.hit=-Infinity;l.last=-Infinity;
+    }
+  }
+}
+let padRect,airRect;
+function resize(){
+  const d=Math.min(devicePixelRatio||1,2);
+  W=innerWidth;H=innerHeight;
+  for(const c of [cv,field]){
+    c.width=Math.round(W*d);c.height=Math.round(H*d);
+    c.getContext('2d').setTransform(d,0,0,d,0,0);
+  }
+  const high=H>540,side=high?0:W>=620?1:2;
+  const start=high?Math.min(175,H*.236):side===1?68:100;
+  const end=H-(high?Math.min(168,H*.216):72);
+  const range=Math.min(532,Math.max(70,end-start));
+  topY=(start+end-range)/2;
+  bottomY=topY+range;
+  const padSpan=Math.min(W-(W<540?90:142),H*1.11,890);
+  const nextPad={x:0,y:topY,w:W,h:range};
+  const oldAir=airRect;
+  if(camera){view=fitVideo();if(view)airRect=view}
+  remap(air,oldAir,airRect);
+  remap(pad,padRect,nextPad);padRect=nextPad;
+  unit=(camera&&view)?Math.max(view.w,view.h)*.42:padSpan*.58;
+  if(!camera&&(initial||(!pad.history.length&&pad.lines.length===7))){samples();initial=false}
+  resetInput();scene.lines.forEach(l=>tune(l));controls();
+  background();requestPaint();
+}
+addEventListener('resize',resize);
+
+function background(){
+  const c=field.getContext('2d');c.clearRect(0,0,W,H);
+  if(camera)return;
+  let z=7132;
+  const rnd=()=>{z=(z*16807)%2147483647;return z/2147483647};
+  const n=Math.min(1050,Math.floor(W*H/1550));
+  for(let i=0;i<n;i++){
+    const x=rnd()*W,y=rnd()*H;
+    c.fillStyle=colors[i%6];c.globalAlpha=.12+rnd()*.48;
+    c.beginPath();c.arc(x,y,.32+Math.pow(rnd(),4)*1.06,0,PI*2);c.fill();
+  }
+  c.globalAlpha=1;
+  // Two faint groups of sound waves frame the playable area.
+  for(const side of [0,1]){
+    c.save();if(side){c.translate(W,H);c.rotate(PI)}
+    const a=side?'#579efb':'#e963dc',b=side?'#50f3d9':'#8e68ff';
+    const grad=c.createLinearGradient(0,0,W*.46,0);
+    grad.addColorStop(0,a+'6a');grad.addColorStop(.52,b+'33');grad.addColorStop(1,b+'00');
+    c.strokeStyle=grad;c.lineWidth=.84;
+    const h=Math.min(H*.22,180);
+    for(let k=0;k<35;k++){
+      const u=k/34;c.beginPath();
+      for(let x=0;x<=W*.47+3;x+=3){
+        const t=x/(W*.47);
+        const y=H*.46+h*(.58*Math.sin(t*5.9-1.6+u*2.9)+.31*Math.sin(t*9.5+u*2.2)+.50*u-.25);
+        c.lineTo(x,y);
+      }
+      c.stroke();
+    }
+    c.restore();
+  }
+}
+function dot(p,r,color){
+  g.fillStyle=color;g.beginPath();g.arc(p.x,p.y,r,0,2*PI);g.fill();
+}
+function drawHands(now){
+  for(const pts of hands){
+    g.lineJoin='round';g.lineCap='round';
+    g.strokeStyle='#ff4644';g.lineWidth=1.65;g.beginPath();
+    for(const [i,j] of BONES){g.moveTo(pts[i].x,pts[i].y);g.lineTo(pts[j].x,pts[j].y)}
+    g.stroke();
+    for(const p of pts)dot(p,2.8,'#d8ff3b');
+  }
+  for(const t of tracks)if(t.pinch&&now-t.seen<140)dot(t.pos,6,'white');
+  if(palmSince!=null&&now-palmSince>180){
+    const x=W/2,y=H*.5;
+    dot({x,y},27,'#101020aa');
+    g.strokeStyle='white';g.lineWidth=3;
+    g.beginPath();g.arc(x,y,20,-PI*.5,-PI*.5+2*PI*clamp((now-palmSince)/1000,0,1));g.stroke();
+  }
+}
+function paintString(l,now,draft=false){
+  const {a,b,color}=l,dx=b.x-a.x,dy=b.y-a.y,len=Math.max(1,dist(a,b));
+  const age=(now-l.hit)/1000;
+  const playing=age>=0&&age<1.1;
+  const amp=playing?l.power*Math.exp(-age*3.75):0;
+  const motion=playing&&!reduced&&amp>.028;
+  const phase=age*(46+(l.midi-60)*.53)+.62;
+  const maxAmp=Math.min(len*.085,camera?16:13,H*.026)*amp;
+  function offset(t){
+    if(!motion)return 0;
+    const shape=t<l.at?t/l.at:(1-t)/(1-l.at);
+    return maxAmp*(Math.sin(PI*t)*Math.sin(phase)*.76+shape*(.33*Math.sin(phase*1.94)+.27*Math.sin(phase*2.87)));
+  }
+  function place(t,off=0){return {x:a.x+t*dx-dy*off/len,y:a.y+t*dy+dx*off/len}}
+  g.save();g.lineCap='round';g.lineJoin='round';g.shadowColor=color;
+  const path=mult=>{
+    g.beginPath();g.moveTo(a.x,a.y);
+    if(motion)for(let i=1;i<45;i++){const p=place(i/45,offset(i/45)*mult);g.lineTo(p.x,p.y)}
+    g.lineTo(b.x,b.y);
+  };
+  if(motion){
+    g.lineWidth=1.4;g.strokeStyle=color;g.globalAlpha=amp*.61;path(-.82);g.stroke();
+  }
+  path(1);
+  g.globalAlpha=draft ? .78 : 1;
+  g.strokeStyle=color;g.shadowBlur=camera?11:20;
+  g.lineWidth=camera?3.5:4;g.stroke();
+  g.shadowBlur=7;
+  g.lineWidth=2.1+amp*1.3;
+  g.strokeStyle=camera?'#fff':color;g.stroke();
+  g.shadowBlur=0;g.strokeStyle='#fff';g.lineWidth=(camera?1.5:1.25)+amp;g.stroke();
+  for(const p of [a,b]){
+    const r=camera?3.5:6.2;
+    g.shadowBlur=12;dot(p,r,color);g.shadowBlur=0;
+    dot(p,r*.67,'#fff');
+    if(!camera){g.lineWidth=1;g.strokeStyle=color+'88';g.beginPath();g.arc(p.x,p.y,r+4+amp*3,0,PI*2);g.stroke()}
+  }
+  if(playing&&!reduced){
+    const contact=place(l.at,offset(l.at));
+    g.shadowBlur=7;dot(contact,Math.max(.5,5*amp),'#fff');
+    g.globalAlpha=clamp(amp*1.36,0,1);
+    for(let i=0;i<22;i++){
+      const angle=i*2.4,r=(12+((i*19)%37.5)*1.7)*Math.min(1,age*3);
+      dot({x:contact.x+Math.cos(angle)*r,y:contact.y+Math.sin(angle)*r+age*age*28},(i%3+1)*.68,i%2?'#fff':color);
+    }
+    g.shadowBlur=0;
+  }
+  g.globalAlpha=1;
+  const left=a.x<=b.x?a:b;
+  const middle=camera||left.x<52||Math.abs(dx)<55;
+  const pos=middle?mid(a,b):left;
+  const x=clamp(pos.x-(middle?0:20),22,W-22);
+  const y=clamp(pos.y-(middle?21:0),12,H-12);
+  g.font=(camera?'bold 14px':'600 15px')+' ui-monospace,monospace';
+  g.textBaseline='middle';g.textAlign=middle?'center':'right';
+  const name=noteName(l.midi);
+  if(camera){g.lineWidth=4;g.strokeStyle='#0009';g.strokeText(name,x,y)}
+  g.fillStyle=camera||playing?'#fff':color;
+  g.fillText(name,x,y);g.restore();
+  return age<1.13;
+}
+function requestPaint(){if(!raf)raf=requestAnimationFrame(frame)}
+function frame(now){
+  raf=0;if(guide.open||document.hidden)return;
+  g.clearRect(0,0,W,H);
+  if(camera&&view&&video.readyState>=2){
+    const {x,y,w,h}=view,mirror=facing==='user';
+    g.save();if(mirror){g.translate(W,0);g.scale(-1,1)}
+    g.drawImage(video,x,y,w,h);g.restore();
+    if(video.currentTime!==lastT){
+      lastT=video.currentTime;
+      try{
+        const res=landmarker.detectForVideo(video,now);
+        hands=res.landmarks.map(l=>l.map(p=>({x:x+(mirror?1-p.x:p.x)*w,y:y+p.y*h})));
+        update(hands,now);
+      }catch(err){
+        console.warn(err);leaveCamera();
+        hint('Qo‘llar aniqlanmadi. Kamerani qayta yoqing yoki ekranda chaling.',5500,'alert');return;
+      }
+    }
+    drawHands(now);
+  }
+  let active=camera;
+  for(const l of scene.lines)if(paintString(l,now))active=true;
+  if(live)paintString(live.l,now,true);
+  for(const t of pointers.values())if(t.draft)paintString(t.draft,now,true);
+  if(active)requestPaint();
+}
+
+function stopVideo(){
+  stream?.getTracks().forEach(t=>t.stop());
+  stream=null;video.srcObject=null;lastT=-1;
+}
+async function openCamera(id){
+  stopVideo();
+  const next=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:720}},audio:false});
+  if(id!==session){next.getTracks().forEach(t=>t.stop());return}
+  stream=next;video.srcObject=next;
+  await video.play();
+  next.getVideoTracks()[0].onended=()=>{
+    if(stream===next){leaveCamera();hint('Kamera to‘xtadi. Uni qayta yoqishingiz mumkin.',4000,'alert')}
+  };
+}
+let importRetry=0;
+async function createLandmarker(){
+  let v;
+  try{
+    v=await import(BASE+'/vision_bundle.mjs'+(importRetry?'?retry='+importRetry:''));
+    const files=await v.FilesetResolver.forVisionTasks(BASE+'/wasm');
+    const opts=delegate=>({baseOptions:{modelAssetPath:MODEL,delegate},runningMode:'VIDEO',numHands:2});
+    try{return await v.HandLandmarker.createFromOptions(files,opts('GPU'))}
+    catch{return await v.HandLandmarker.createFromOptions(files,opts('CPU'))}
+  }catch(e){importRetry++;console.warn(e);throw new Error('model')}
+}
+function leaveCamera(){
+  session++;stopVideo();resetInput();silence();
+  camera=false;loading=false;scene=pad;view=null;
+  document.body.classList.remove('camera');
+  $('cam-label').textContent='Kamerani yoqish';$('flip').disabled=false;
+  resize();hint();
+}
+$('camera').onclick=async()=>{
+  if(loading){leaveCamera();return}
+  unlock();
+  const id=++session;
+  loading=true;$('cam-label').textContent='Bekor qilish';hint();
+  try{
+    if(!navigator.mediaDevices?.getUserMedia)throw new Error('insecure');
+    await openCamera(id);
+    if(id!==session)return;
+    if(!landmarker){
+      hint('Qo‘l harakatini aniqlash dasturi yuklanmoqda…',30000);
+      const model=await createLandmarker();
+      if(id!==session){model.close();return}
+      landmarker=model;
+    }
+    if(!stream?.active)throw new Error('stopped');
+    loading=false;camera=true;scene=air;
+    document.body.classList.add('camera');
+    resize();hint();
+  }catch(e){
+    if(id!==session)return;
+    leaveCamera();
+    const msg=e.name==='NotAllowedError'?'Kameraga ruxsat bering yoki ekranda chaling.':
+      e.message==='insecure'?'Kamera uchun saytni HTTPS orqali brauzerda oching.':
+      e.message==='model'?'Qo‘lni aniqlash dasturi yuklanmadi. Internetni tekshirib, qayta urining.':
+      'Kamera ochilmadi. Ekrandagi torlarni chalishingiz mumkin.';
+    hint(msg,5500,'alert');
+  }
+};
+$('exit').onclick=leaveCamera;
+$('flip').onclick=async()=>{
+  const id=++session,old=facing;facing=facing==='user'?'environment':'user';
+  $('flip').disabled=true;resetInput();
+  try{
+    try{await openCamera(id)}
+    catch{
+      if(id!==session)return;
+      facing=old;await openCamera(id);
+    }
+    if(id===session){resize();hint()}
+  }catch{
+    if(id===session){leaveCamera();hint('Kamerani qayta yoqing.',4500,'alert')}
+  }finally{if(id===session)$('flip').disabled=false}
+};
+video.addEventListener('resize',()=>{if(camera&&video.videoWidth)resize()});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){silence();resetInput();controls()}
+  else{
+    if(camera&&stream?.active)video.play().catch(()=>leaveCamera());
+    if(ac&&!muted&&ac.state!=='running')ac.resume().catch(()=>{});
+    requestPaint();
+  }
+});
+addEventListener('pagehide',()=>{if(camera||loading)leaveCamera();silence()});
+resize();hint();
+</script>
+</body>
+</html>
